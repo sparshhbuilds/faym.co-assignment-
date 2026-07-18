@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payout Management System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="app">
+        <!-- header -->
+        <header class="header">
+            <div class="header-left">
+                <div class="logo">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                        <path d="M2 17l10 5 10-5"/>
+                        <path d="M2 12l10 5 10-5"/>
+                    </svg>
+                </div>
+                <h1>Payout Manager</h1>
+            </div>
+            <div class="header-right">
+                <div class="user-select-wrap">
+                    <label for="activeUser">Active User</label>
+                    <select id="activeUser" onchange="switchUser()">
+                        <option value="">-- select --</option>
+                    </select>
+                </div>
+                <button class="btn btn-ghost" onclick="openModal('createUserModal')">+ New User</button>
+            </div>
+        </header>
+
+        <!-- stats cards -->
+        <section class="stats-row" id="statsRow" style="display:none;">
+            <div class="stat-card">
+                <span class="stat-label">Withdrawable Balance</span>
+                <span class="stat-value" id="statBalance">--</span>
+            </div>
+            <div class="stat-card accent">
+                <span class="stat-label">Pending Earnings</span>
+                <span class="stat-value" id="statPending">--</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Total Advance Paid</span>
+                <span class="stat-value" id="statAdvance">--</span>
+            </div>
+        </section>
+
+        <!-- action bar -->
+        <section class="action-bar" id="actionBar" style="display:none;">
+            <button class="btn btn-primary" onclick="openModal('createSaleModal')">+ Add Sale</button>
+            <button class="btn btn-accent" onclick="runAdvancePayouts()">Run Advance Payouts</button>
+            <button class="btn btn-secondary" onclick="openModal('reconcileModal')">Reconcile Sales</button>
+            <button class="btn btn-success" onclick="openModal('withdrawModal')">Request Withdrawal</button>
+        </section>
+
+        <!-- empty state -->
+        <div class="empty-state" id="emptyState">
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <p>Create a user to get started</p>
+        </div>
+
+        <!-- main content (two columns) -->
+        <main class="main-grid" id="mainGrid" style="display:none;">
+            <!-- sales table -->
+            <section class="panel">
+                <div class="panel-header">
+                    <h2>Sales</h2>
+                    <span class="badge" id="salesCount">0</span>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Brand</th>
+                                <th>Earning</th>
+                                <th>Advance</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="salesBody"></tbody>
+                    </table>
+                    <p class="empty-table" id="salesEmpty">No sales yet</p>
+                </div>
+            </section>
+
+            <!-- payouts table -->
+            <section class="panel">
+                <div class="panel-header">
+                    <h2>Payouts</h2>
+                    <span class="badge" id="payoutsCount">0</span>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="payoutsBody"></tbody>
+                    </table>
+                    <p class="empty-table" id="payoutsEmpty">No payouts yet</p>
+                </div>
+            </section>
+
+            <!-- ledger (full width) -->
+            <section class="panel full-width">
+                <div class="panel-header">
+                    <h2>Ledger</h2>
+                    <span class="badge" id="ledgerCount">0</span>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Description</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ledgerBody"></tbody>
+                    </table>
+                    <p class="empty-table" id="ledgerEmpty">No entries yet</p>
+                </div>
+            </section>
+        </main>
+
+        <!-- toast container -->
+        <div id="toastContainer" class="toast-container"></div>
+    </div>
+
+    <!-- MODALS -->
+
+    <!-- create user modal -->
+    <div class="modal-overlay" id="createUserModal">
+        <div class="modal">
+            <h3>Create User</h3>
+            <div class="form-group">
+                <label>User ID</label>
+                <input type="text" id="newUserId" placeholder="e.g. john_doe">
+            </div>
+            <div class="form-group">
+                <label>Name</label>
+                <input type="text" id="newUserName" placeholder="e.g. John Doe">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-ghost" onclick="closeModal('createUserModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="createUser()">Create</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- create sale modal -->
+    <div class="modal-overlay" id="createSaleModal">
+        <div class="modal">
+            <h3>Add Sale</h3>
+            <div class="form-group">
+                <label>Brand</label>
+                <select id="saleBrand">
+                    <option value="brand_1">brand_1</option>
+                    <option value="brand_2">brand_2</option>
+                    <option value="brand_3">brand_3</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Earning (Rs.)</label>
+                <input type="number" id="saleEarning" placeholder="40" min="1" step="0.01">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-ghost" onclick="closeModal('createSaleModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="createSale()">Add Sale</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- reconcile modal -->
+    <div class="modal-overlay" id="reconcileModal">
+        <div class="modal modal-wide">
+            <h3>Reconcile Pending Sales</h3>
+            <div id="reconcileList" class="reconcile-list"></div>
+            <div class="modal-actions">
+                <button class="btn btn-ghost" onclick="closeModal('reconcileModal')">Cancel</button>
+                <button class="btn btn-secondary" onclick="submitReconciliation()">Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- withdraw modal -->
+    <div class="modal-overlay" id="withdrawModal">
+        <div class="modal">
+            <h3>Request Withdrawal</h3>
+            <p class="modal-hint">Available balance: <strong id="withdrawBalance">--</strong></p>
+            <div class="form-group">
+                <label>Amount (Rs.)</label>
+                <input type="number" id="withdrawAmount" placeholder="50" min="1" step="0.01">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-ghost" onclick="closeModal('withdrawModal')">Cancel</button>
+                <button class="btn btn-success" onclick="submitWithdrawal()">Withdraw</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
